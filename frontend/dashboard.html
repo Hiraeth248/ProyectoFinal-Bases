@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - RestoAdmin</title>
+</head>
+<body>
+    <h1>Welcome, <span id="username"></span></h1>
+    
+    <h3>Save Test Analytics to Firebase</h3>
+    <form id="analyticsForm">
+        <div>
+            <label>Client Name:</label>
+            <input type="text" id="clientName" placeholder="Client name">
+        </div>
+        <div>
+            <label>Party Size:</label>
+            <input type="number" id="partySize" value="2">
+        </div>
+        <div>
+            <label>Total Amount:</label>
+            <input type="number" id="totalAmount" value="50000">
+        </div>
+        <button type="submit">Save to Firebase</button>
+    </form>
+
+    <hr>
+
+    <h3>ETL Process</h3>
+    <button id="etlButton">Run ETL Process</button>
+    <p id="etlResult"></p>
+
+    <hr>
+    <button onclick="logout()">Logout</button>
+
+    <script>
+        const username = localStorage.getItem('username');
+        if (!username) {
+            window.location.href = 'login.html';
+        }
+        document.getElementById('username').innerText = username;
+
+        document.getElementById('analyticsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const clientName = document.getElementById('clientName').value;
+            const partySize = document.getElementById('partySize').value;
+            const totalAmount = document.getElementById('totalAmount').value;
+            
+            const response = await fetch('http://localhost:3000/api/analytics/save-analytics', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    clientName: clientName,
+                    partySize: parseInt(partySize),
+                    totalAmount: parseFloat(totalAmount),
+                    reservationId: 'TEST_' + Date.now(),
+                    tableNumber: Math.floor(Math.random() * 10) + 1,
+                    productsOrdered: [
+                        { productId: 1, name: "Test Product", quantity: 1, price: totalAmount }
+                    ]
+                })
+            });
+            
+            const data = await response.json();
+            if (response.ok) {
+                alert('Data saved to Firebase successfully. ID: ' + data.id);
+                document.getElementById('analyticsForm').reset();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+
+        document.getElementById('etlButton').addEventListener('click', async () => {
+            const resultDiv = document.getElementById('etlResult');
+            resultDiv.innerText = 'Running ETL process...';
+            
+            const response = await fetch('http://localhost:3000/api/etl/run-etl', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                resultDiv.innerHTML = `ETL completed: ${data.extracted} documents extracted, ${data.loaded} records loaded to MySQL.`;
+            } else {
+                resultDiv.innerHTML = 'ETL Error: ' + data.error;
+            }
+        });
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>
